@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transportation LCA Simulator</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="assets/plotly-2.35.2.min.js" defer></script>
+<style>
+/* VOICE: newspaper graphics desk — calm, exact, finding first.
+   IDEA: an engineer's comparison sheet for vehicles, from cradle to grave.
+   PICTURE: live stacked life-cycle bars per scenario, then cumulative and grid-sensitivity curves.
+   COLOUR and TYPE: white / ink, red tab + tailpipe red, slate for manufacturing; Source Serif 4 heads, Inter body.
+   LAYOUT: headline full width, scenario sheet left, charts right; stacks below 900px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e9eef0);--mute:light-dark(#5b6369,#9fb0b8);
+--panel:light-dark(#e3ecf0,#17252c);--rule:light-dark(#cfd8dc,#2a3a42);--red:#e3120b;--slate:light-dark(#2e6f8e,#6fb0cf);
+--field:light-dark(#ffffff,#0c1418)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,3.6vw,44px);max-width:22ch}
+h2{font-size:24px;margin-bottom:6px}h3{font-size:18px}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:14px;padding:4px 10px;margin-bottom:14px}
+.sub{color:var(--mute);margin:10px 0 0;max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;margin-top:20px;padding-top:16px;border-top:1px solid var(--rule)}
+.seg{display:inline-flex;border:1px solid var(--ink)}
+.seg button{border:0;background:transparent;color:var(--ink);padding:10px 16px;font:inherit;font-weight:500;cursor:pointer;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+label{display:block;font-size:13px;color:var(--mute);font-weight:500}
+input,select,textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--rule);padding:8px 10px;min-height:44px;width:100%;border-radius:0}
+textarea{min-height:120px;font-size:13px}
+:focus-visible{outline:2px solid var(--slate);outline-offset:2px}
+.btn{font:inherit;font-weight:500;background:var(--ink);color:var(--bg);border:1px solid var(--ink);padding:9px 14px;min-height:44px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.sm{min-height:36px;padding:5px 10px;font-size:14px}
+.grid{display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.side{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border-left:6px solid var(--c,#999)}
+.card>summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;gap:10px;justify-content:space-between;align-items:baseline}
+.card>summary::-webkit-details-marker{display:none}
+.card .nm{font-weight:600}.card .rs{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mute);font-size:14px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 14px 14px}
+.fields .full{grid-column:1/-1}
+.acts{display:flex;gap:8px;flex-wrap:wrap;grid-column:1/-1}
+.add{display:flex;gap:8px;align-items:end}
+.fig{position:relative;min-height:260px;margin-bottom:8px}
+.chart{border-top:2px solid var(--ink);padding-top:12px;margin-bottom:28px}
+.note{font-size:13px;color:var(--mute);margin:4px 0 10px;max-width:75ch}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal;min-width:170px}
+th{font-weight:600;font-size:13px;color:var(--mute)}
+.scroll{overflow-x:auto}
+details.box{border-top:1px solid var(--rule);padding:12px 0}
+details.box>summary{cursor:pointer;font-weight:600;min-height:32px}
+.gf{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:10px}
+.src li{margin-bottom:6px;font-size:14px}
+.probe{position:absolute;width:0;height:0;overflow:hidden}
+.pr1{color:var(--ink)}.pr2{color:var(--rule)}.pr3{color:var(--mute)}
+.toast{font-size:13px;color:var(--slate);min-height:18px}
+</style>
+</head>
+<body>
+<span class="probe pr1"></span><span class="probe pr2"></span><span class="probe pr3"></span>
+<header class="band"><div class="wrap">
+  <div class="tab">Transportation LCA simulator · Canada &amp; US</div>
+  <h1 id="headline">Life-cycle emissions</h1>
+  <p class="sub" id="subline">Cradle-to-grave greenhouse gases (CO₂e, 100-yr GWP) for vehicles: manufacturing, battery, fuel and electricity production, tailpipe, and maintenance with end-of-life.</p>
+  <div class="bar">
+    <div><label>Segment</label><div class="seg" id="segBtns"><button data-v="passenger">Passenger</button><button data-v="freight">Freight</button></div></div>
+    <div style="width:220px"><label for="fu">Show results as</label><select id="fu"></select></div>
+    <div><label>Distance unit</label><div class="seg" id="unitBtns"><button data-v="km">km</button><button data-v="mi">mile</button></div></div>
+    <div class="add" style="flex:1 1 300px">
+      <div style="flex:1"><label for="addPreset">Add a scenario</label><select id="addPreset"></select></div>
+      <button class="btn" id="addBtn">Add</button>
+    </div>
+  </div>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap grid">
+  <aside class="side">
+    <h2>Scenarios</h2>
+    <p class="note" style="margin-top:0">The first scenario is the baseline for break-even. Open a card to edit it; every chart updates as you type.</p>
+    <div id="cards" class="side"></div>
+    <div class="acts"><button class="btn ghost sm" id="resetBtn">Reset to examples</button></div>
+    <div class="toast" id="toast"></div>
+  </aside>
+
+  <section>
+    <div class="chart"><h3 id="t1">Life-cycle emissions by stage</h3><p class="note" id="n1"></p><div class="fig" id="c1"></div></div>
+    <div class="chart"><h3>Cumulative emissions over the vehicle's life</h3><p class="note">Manufacturing is counted on day one; lines then rise with use. Diamonds mark where a cleaner scenario's line crosses the baseline: its carbon break-even. Grid decarbonization (per scenario) bends electric lines downward.</p><div class="fig" id="c2"></div></div>
+    <div class="chart"><h3>Sensitivity to grid carbon intensity</h3><p class="note">Each scenario re-run across grids from 0 to 900 g CO₂e/kWh. Fuel-only vehicles stay flat; dots mark each scenario's own grid.</p><div class="fig" id="c3"></div></div>
+    <div class="chart"><h3>Results table</h3>
+      <div class="scroll"><table id="tbl"></table></div>
+      <div class="acts" style="margin-top:10px"><button class="btn ghost sm" id="csvBtn">Copy table as CSV</button></div>
+    </div>
+
+    <details class="box"><summary>Emission factors (editable, apply to all scenarios)</summary>
+      <div class="gf" id="gf"></div>
+      <p class="note">Gasoline/diesel tailpipe factors are ECCC values (CO₂ + CH₄ + N₂O). Upstream (well-to-tank) values are derived from the Clean Fuel Regulations 2016 baseline carbon intensity (95 g/MJ gasoline, 93 g/MJ diesel) using ~32.1 and ~35.9 MJ/L. Low-carbon fuel blends treat biogenic tailpipe CO₂ as zero and apply the chosen life-cycle reduction.</p>
+    </details>
+    <details class="box"><summary>Save or share scenarios</summary>
+      <p class="note">Your scenarios are remembered in this browser. To move them elsewhere, copy the JSON below, or paste JSON and load it.</p>
+      <textarea id="json" aria-label="Scenario JSON"></textarea>
+      <div class="acts" style="margin-top:8px"><button class="btn ghost sm" id="copyJson">Copy JSON</button><button class="btn ghost sm" id="loadJson">Load pasted JSON</button></div>
+    </details>
+    <details class="box"><summary>Method, defaults and sources</summary>
+      <ul class="src">
+        <li><b>Functional units:</b> g CO₂e per passenger-km (passenger), per tonne-km (freight), per vehicle-km, or lifetime tonnes.</li>
+        <li><b>Electricity:</b> Canada uses ECCC grid consumption intensity by province (Emission Factors and Reference Values, Table 5.4). US uses EPA eGRID2023 subregion CO₂e output rates plus a grid-loss factor. Both get an upstream adder for fuel extraction and infrastructure. EV consumption is at the plug (charging losses included).</li>
+        <li><b>Grid decarbonization:</b> annual % decline, averaged continuously over the vehicle's service years (lifetime km ÷ annual km).</li>
+        <li><b>Vehicles:</b> light-duty defaults follow Argonne R&amp;D GREET (small SUV: 26.5 mpg gasoline, ~290,000 km life; battery ~30 g CO₂e/mile ≈ 60–65 kg CO₂e/kWh). Heavy-duty and bus manufacturing figures are indicative estimates; replace them with your own data.</li>
+        <li><b>Hydrogen:</b> SMR pathway ≈ 12 kg CO₂e/kg H₂ delivered (indicative); electrolysis uses ~55 kWh/kg on the scenario's grid.</li>
+        <li><b>Simplifications:</b> battery replacements are counted up front; no biogenic land-use change; no rebound effects. Results are screening-level, not ISO 14040/44 certified.</li>
+      </ul>
+      <p class="note">Sources: <a href="https://www.canada.ca/en/environment-climate-change/services/climate-change/pricing-pollution-how-it-will-work/output-based-pricing-system/federal-greenhouse-gas-offset-system/emission-factors-reference-values.html">ECCC emission factors</a> · <a href="https://www.epa.gov/egrid/summary-data">EPA eGRID2023</a> · <a href="https://www.energy.gov/sites/default/files/2025-01/EERE_DAS-T_Record_GREET_LDV_Fact_Sheet_FINAL.pdf">DOE R&amp;D GREET LDV record</a> · <a href="https://www.energy.gov/node/4844141">DOE Fact of the Week #1357</a> · <a href="https://www.canada.ca/en/environment-climate-change/services/managing-pollution/energy-production/fuel-regulations/clean-fuel-regulations/about.html">Clean Fuel Regulations</a></p>
+    </details>
+  </section>
+</div></main>
+
+<script src="assets/app.js" defer></script>
+</body>
+</html>
