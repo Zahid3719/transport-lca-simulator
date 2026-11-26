@@ -1,9 +1,9 @@
-// Sanity tests on the emission-factor data and core arithmetic in site/assets/app.js.
+// Sanity tests on the emission-factor data and core arithmetic in app.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const src = readFileSync(new URL('../site/assets/app.js', import.meta.url), 'utf8');
+const src = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
 const grab = (name) => {
   const m = src.match(new RegExp('const ' + name + '=(\\[[\\s\\S]*?\\]|\\{[\\s\\S]*?\\});'));
   assert.ok(m, name + ' not found');
