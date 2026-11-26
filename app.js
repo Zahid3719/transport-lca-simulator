@@ -179,3 +179,51 @@ const themeObs=new MutationObserver(rerender);themeObs.observe(document.document
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',rerender)}catch(e){}
 renderBar();renderG();renderCards();render();
 }
+
+// ---- Guided tutorial ----
+{
+const STEPS=[
+ {t:'Welcome to the Transportation LCA Simulator',x:'This tool estimates cradle-to-grave greenhouse gas emissions for vehicles in Canada and the US: manufacturing, battery, fuel and electricity production, tailpipe, and maintenance. This 1-minute tour shows you around.'},
+ {s:'#segBtns',t:'1. Choose a segment',x:'Passenger compares cars, pickups and buses. Freight compares vans and trucks. Each segment keeps its own set of scenarios.'},
+ {s:'#fu',t:'2. Pick the functional unit',x:'Per passenger-km (or tonne-km) is the fairest comparison between vehicles of different sizes. You can also show per vehicle-km or lifetime totals, in km or miles.'},
+ {s:'.add',t:'3. Add a scenario',x:'Choose a vehicle type and click Add. A scenario is one vehicle, in one region, with its own assumptions. Try comparing the same EV in different provinces or states.'},
+ {s:'#cards .card',open:true,t:'4. Edit any scenario',x:'Open a card to change the electricity grid region, occupancy or payload, energy use, lifetime distance, battery size, low-carbon fuel share, or yearly grid decarbonization. Every chart updates instantly.'},
+ {s:'#cards .card',t:'5. The baseline',x:'The first card is the baseline for comparisons and break-even. Use "Make baseline" on any other card to change it, or Duplicate to test a variation.'},
+ {s:'#c1',t:'6. Emissions by life-cycle stage',x:'Each bar splits emissions into stages. Hover a segment for its exact value. Tailpipe (red) dominates fossil vehicles; electricity production (amber) depends on the grid.'},
+ {s:'#c2',t:'7. Cumulative emissions and break-even',x:'Lines start at manufacturing emissions and rise with distance. A diamond marks where a cleaner vehicle catches up with the baseline: its carbon break-even.'},
+ {s:'#c3',t:'8. Grid sensitivity',x:'This shows how each vehicle performs on grids from 0 to 900 g CO₂e/kWh. Dots mark each scenario’s actual grid. Drag to zoom and double-click to reset.'},
+ {s:'#tbl',t:'9. Results table',x:'All the numbers in one place, including lifetime tonnes and break-even distance. Use "Copy table as CSV" to paste into Excel.'},
+ {s:'#guide',t:'10. Guide, factors and sharing',x:'Below the charts you can read the how-to guide and glossary, edit any emission factor, save or share your scenarios, and check the methods and sources.'},
+ {t:'You’re ready',x:'Start by editing a scenario or adding your own. You can replay this tour any time with the Tutorial button at the top.'}
+];
+const tour=document.getElementById('tour'),hl=document.getElementById('tourHl'),card=document.getElementById('tourCard');
+const T=document.getElementById('tourTitle'),X=document.getElementById('tourText'),N=document.getElementById('tourN');
+const back=document.getElementById('tourBack'),next=document.getElementById('tourNext');
+let i=0,target=null;
+function place(){
+ if(!target){hl.classList.add('none');return}
+ hl.classList.remove('none');const r=target.getBoundingClientRect(),p=6;
+ hl.style.left=(r.left+scrollX-p)+'px';hl.style.top=(r.top+scrollY-p)+'px';hl.style.width=(r.width+2*p)+'px';hl.style.height=(r.height+2*p)+'px';
+}
+function show(k){
+ i=Math.max(0,Math.min(STEPS.length-1,k));const s=STEPS[i];
+ T.textContent=s.t;X.textContent=s.x;N.textContent=(i+1)+' of '+STEPS.length;
+ back.disabled=i===0;next.textContent=i===STEPS.length-1?'Finish':'Next';
+ target=s.s?document.querySelector(s.s):null;
+ if(target&&target.tagName==='DETAILS'&&s.s==='#guide')target.open=true;
+ if(target&&s.open&&target.tagName==='DETAILS')target.open=true;
+ if(target){const r=target.getBoundingClientRect();const tall=r.height>innerHeight*0.55;target.scrollIntoView({block:tall?'start':'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+ place();setTimeout(place,350);setTimeout(place,800);
+}
+function open(){tour.hidden=false;show(0);card.focus();try{localStorage.setItem('tlca-tour-seen','1')}catch(e){}}
+function close(){tour.hidden=true;target=null}
+next.addEventListener('click',()=>{i===STEPS.length-1?close():show(i+1)});
+back.addEventListener('click',()=>show(i-1));
+document.getElementById('tourSkip').addEventListener('click',close);
+document.getElementById('tourBtn').addEventListener('click',open);
+document.addEventListener('keydown',e=>{if(tour.hidden)return;if(e.key==='Escape')close();else if(e.key==='ArrowRight')next.click();else if(e.key==='ArrowLeft'&&i>0)show(i-1)});
+const tourRO=new ResizeObserver(()=>{if(!tour.hidden)place()});tourRO.observe(document.body);
+addEventListener('scroll',()=>{if(!tour.hidden)place()},{passive:true});
+let seen=false;try{seen=localStorage.getItem('tlca-tour-seen')==='1'}catch(e){seen=true}
+if(!seen)setTimeout(open,700);
+}

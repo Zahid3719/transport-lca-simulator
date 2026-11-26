@@ -67,6 +67,17 @@ details.box>summary{cursor:pointer;font-weight:600;min-height:32px}
 .probe{position:absolute;width:0;height:0;overflow:hidden}
 .pr1{color:var(--ink)}.pr2{color:var(--rule)}.pr3{color:var(--mute)}
 .toast{font-size:13px;color:var(--slate);min-height:18px}
+.tourbtn{margin-left:auto}
+#tour[hidden]{display:none}
+.tour-hl{position:absolute;z-index:50;border:3px solid var(--red);box-shadow:0 0 0 9999px rgba(8,14,18,.62);pointer-events:none;transition:all .25s ease}
+.tour-hl.none{left:50%!important;top:40%!important;width:0!important;height:0!important;border:0}
+.tour-card{position:fixed;z-index:51;left:50%;bottom:20px;transform:translateX(-50%);width:min(440px,calc(100vw - 24px));background:var(--bg);color:var(--ink);border-top:6px solid var(--red);padding:18px 20px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.tour-card h3{margin-bottom:6px}.tour-card p{margin:0 0 14px;font-size:15px}
+.tour-nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tour-nav .n{margin-right:auto;font-size:13px;color:var(--mute)}
+.guide ol{padding-left:1.2em}.guide li{margin-bottom:8px}.guide dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:6px 14px;font-size:14px}.guide dt{font-weight:600}.guide dd{margin:0}
+@media(max-width:600px){.guide dl{grid-template-columns:minmax(0,1fr)}.guide dd{margin-bottom:8px}}
+@media(prefers-reduced-motion:reduce){.tour-hl{transition:none}}
+
 </style>
 </head>
 <body>
@@ -83,6 +94,7 @@ details.box>summary{cursor:pointer;font-weight:600;min-height:32px}
       <div style="flex:1"><label for="addPreset">Add a scenario</label><select id="addPreset"></select></div>
       <button class="btn" id="addBtn">Add</button>
     </div>
+    <button class="btn ghost tourbtn" id="tourBtn" type="button">Tutorial</button>
   </div>
 </div></header>
 
@@ -104,6 +116,28 @@ details.box>summary{cursor:pointer;font-weight:600;min-height:32px}
       <div class="acts" style="margin-top:10px"><button class="btn ghost sm" id="csvBtn">Copy table as CSV</button></div>
     </div>
 
+
+    <details class="box guide" id="guide"><summary>How to use this simulator</summary>
+      <ol>
+        <li><b>Pick a segment.</b> Passenger compares cars, pickups, buses and coaches; Freight compares vans and trucks.</li>
+        <li><b>Choose how to show results.</b> Per passenger-km (or tonne-km) is fairest when vehicles carry different loads. Per vehicle-km and lifetime totals are also available, in km or miles.</li>
+        <li><b>Add scenarios.</b> Pick a vehicle type and click Add. Each scenario is one vehicle in one region with its own assumptions.</li>
+        <li><b>Edit a scenario.</b> Open its card to change the region (electricity grid), occupancy or payload, fuel or electricity use, lifetime distance, battery size, manufacturing footprint, low-carbon fuel blend or yearly grid decarbonization.</li>
+        <li><b>Set the baseline.</b> The first card is the baseline. Use "Make baseline" on any card to compare everything against it.</li>
+        <li><b>Read the charts.</b> Hover for exact values, drag to zoom, and double-click to reset. Click a legend item to hide or show it.</li>
+        <li><b>Export or save.</b> Copy the results table as CSV for Excel, or copy the scenario JSON to share or reload later. Scenarios are also remembered in your browser.</li>
+      </ol>
+      <h3 style="margin:14px 0 8px">Glossary</h3>
+      <dl>
+        <dt>Life-cycle assessment (LCA)</dt><dd>Counting emissions across a product's whole life: making it, using it and disposing of it ("cradle to grave").</dd>
+        <dt>CO₂e</dt><dd>CO₂-equivalent: CO₂, methane and nitrous oxide combined using their 100-year global warming potentials.</dd>
+        <dt>Functional unit</dt><dd>The common basis for comparison, e.g. one passenger travelling one km.</dd>
+        <dt>Well-to-tank (WTT)</dt><dd>Emissions from producing and delivering fuel or electricity: extraction, refining, generation and losses.</dd>
+        <dt>Tank-to-wheel (TTW)</dt><dd>Emissions from the tailpipe while driving. Zero for battery and fuel-cell vehicles.</dd>
+        <dt>Grid intensity</dt><dd>Grams of CO₂e per kWh of electricity in a region. It is the biggest driver of EV results.</dd>
+        <dt>Break-even</dt><dd>The distance at which a vehicle with higher manufacturing emissions (often an EV) has caught up through lower use-phase emissions.</dd>
+      </dl>
+    </details>
     <details class="box"><summary>Emission factors (editable, apply to all scenarios)</summary>
       <div class="gf" id="gf"></div>
       <p class="note">Gasoline/diesel tailpipe factors are ECCC values (CO₂ + CH₄ + N₂O). Upstream (well-to-tank) values are derived from the Clean Fuel Regulations 2016 baseline carbon intensity (95 g/MJ gasoline, 93 g/MJ diesel) using ~32.1 and ~35.9 MJ/L. Low-carbon fuel blends treat biogenic tailpipe CO₂ as zero and apply the chosen life-cycle reduction.</p>
@@ -127,6 +161,14 @@ details.box>summary{cursor:pointer;font-weight:600;min-height:32px}
   </section>
 </div></main>
 
+<div id="tour" hidden>
+  <div class="tour-hl" id="tourHl"></div>
+  <div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tourTitle" tabindex="-1" id="tourCard">
+    <h3 id="tourTitle"></h3>
+    <p id="tourText"></p>
+    <div class="tour-nav"><span class="n" id="tourN"></span><button class="btn ghost sm" id="tourSkip" type="button">Skip</button><button class="btn ghost sm" id="tourBack" type="button">Back</button><button class="btn sm" id="tourNext" type="button">Next</button></div>
+  </div>
+</div>
 <script src="app.js" defer></script>
 </body>
 </html>
