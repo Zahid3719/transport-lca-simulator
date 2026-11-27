@@ -1,6 +1,6 @@
 # Data sources and licences
 
-Model v1.2 · Data 2026-11
+Model v1.3 · Data 2026-11b
 
 This tool relies only on openly licensed data: Canadian **Open Government Licence**, **U.S. Government public-domain** works, and **Creative Commons** research. Values with no open source are marked **Assumption** and can be edited in the tool.
 
@@ -30,6 +30,8 @@ This tool relies only on openly licensed data: Canadian **Open Government Licenc
   Licence: CC BY 4.0. © 2025 the authors, licensed under CC BY 4.0.
 - **DOE HFTO** — U.S. DOE Hydrogen and Fuel Cell Technologies Office — Technical Targets for PEM Electrolysis (system energy use 55 kWh/kg H₂, 2022 status) (2024). https://www.energy.gov/eere/fuelcells/technical-targets-proton-exchange-membrane-electrolysis  
   Licence: U.S. Government work (public domain). U.S. Department of Energy.
+- **NRCan** — Natural Resources Canada — Fuel Consumption Ratings: model years 2025 and 2026 (conventional and hybrid), and battery-electric and plug-in hybrid vehicles 2012–2026 (5-cycle combined ratings, files dated 2026-07-24 to 2026-10-06) (2026). https://open.canada.ca/data/en/dataset/98f1a129-f628-4ce4-b24d-6f16bf24dd64  
+  Licence: Open Government Licence – Canada 2.0. Contains information licensed under the Open Government Licence – Canada.
 - **Front. Energy Res. 2024** — Life-cycle GHG emissions of hydrogen production and delivery. Frontiers in Energy Research (2024), doi:10.3389/fenrg.2024.1473383 (SMR without capture 9.3 kg CO₂e/kg H₂ well-to-gate; pipeline delivery 0.3 + station pressurization 1.2 kg CO₂e/kg) (2024). https://doi.org/10.3389/fenrg.2024.1473383  
   Licence: Open access (Frontiers, Creative Commons Attribution licence). © the authors, open access under a Creative Commons Attribution licence.
 
@@ -252,6 +254,10 @@ Electricity grids: Canadian provinces and territories from ECCC (consumption int
 | km per year | 130000 | Future Transp. 2025 | Same as Class 8 trucks in the twin study |
 | Occupancy / payload | 14.5 | **Assumption** |  |
 | Maintenance & EOL (g/km) | 18 | **Assumption** |  |
+
+## Real vehicle search (vehicles.json)
+
+2,967 vehicles from **NRCan Fuel Consumption Ratings** (Open Government Licence – Canada): model years 2025–2026 conventional and hybrid; battery-electric and plug-in hybrid 2012–2026. Combined 5-cycle ratings are used. Hybrids are identified by "Hybrid" in the model name, or by city ≤ highway consumption with a combined rating under 8 L/100 km (NRCan does not flag hybrids). E85 rows are excluded. Battery size is derived as electric range × consumption × 0.9 (the 0.9 charging-loss factor is an assumption). Lab ratings are usually lower than real-world use, especially in cold weather.
 
 ## Acknowledgments and disclaimer
 

@@ -6,7 +6,7 @@ const REG={};
 CA.forEach(r=>REG['CA-'+r[0]]={name:r[1],c:'Canada',g:r[2],us:0});
 US.forEach(r=>REG['US-'+r[0]]={name:r[1],c:'United States',g:r[2]*LB,us:1});
 
-const MODEL_VERSION='1.2',DATA_VERSION='2026-11';
+const MODEL_VERSION='1.3',DATA_VERSION='2026-11b';
 // Every default value is tagged with its source (see SOURCES) or 'A' = assumption (author estimate, user-editable).
 const SOURCES={
  eccc_ef:{short:'ECCC',name:'Environment and Climate Change Canada — Emission Factors and Reference Values (federal GHG offset system): Table 5.4 grid electricity consumption intensity; Table 4.4 refined petroleum product combustion factors',year:'2024–2025',url:'https://www.canada.ca/en/environment-climate-change/services/climate-change/pricing-pollution-how-it-will-work/output-based-pricing-system/federal-greenhouse-gas-offset-system/emission-factors-reference-values.html',lic:'Open Government Licence – Canada 2.0',att:'Contains information licensed under the Open Government Licence – Canada.'},
@@ -20,6 +20,7 @@ const SOURCES={
  tuhh:{short:'Future Transp. 2025',name:'CO₂e Life-Cycle Assessment: Twin Comparison of Battery–Electric and Diesel Heavy-Duty Tractor Units with Real-World Data. Future Transportation 5(1):12, Hamburg University of Technology (diesel tractor 21.1 t; BEV tractor 60.6 t incl. 34.1 t for a 540 kWh battery; 25.08 L vs 113.91 kWh/100 km; 1,000,000 km; 130,000 km/yr)',year:'2025',url:'https://doi.org/10.3390/futuretransp5010012',lic:'CC BY 4.0',att:'© 2025 the authors, licensed under CC BY 4.0.'},
  bus25:{short:'Energies 2025',name:'Life Cycle Assessment of Different Powertrain Alternatives for a Clean Urban Bus Across Diverse Weather Conditions. Energies 18:4522, Politecnico di Torino (12 m bus, 700,000 km, 336 kWh battery with two replacements, maintenance 32 g CO₂/km)',year:'2025',url:'https://doi.org/10.3390/en18174522',lic:'CC BY 4.0',att:'© 2025 the authors, licensed under CC BY 4.0.'},
  doe_pem:{short:'DOE HFTO',name:'U.S. DOE Hydrogen and Fuel Cell Technologies Office — Technical Targets for PEM Electrolysis (system energy use 55 kWh/kg H₂, 2022 status)',year:'2024',url:'https://www.energy.gov/eere/fuelcells/technical-targets-proton-exchange-membrane-electrolysis',lic:'U.S. Government work (public domain)',att:'U.S. Department of Energy.'},
+ nrcan:{short:'NRCan',name:'Natural Resources Canada — Fuel Consumption Ratings: model years 2025 and 2026 (conventional and hybrid), and battery-electric and plug-in hybrid vehicles 2012–2026 (5-cycle combined ratings, files dated 2026-07-24 to 2026-10-06)',year:'2026',url:'https://open.canada.ca/data/en/dataset/98f1a129-f628-4ce4-b24d-6f16bf24dd64',lic:'Open Government Licence – Canada 2.0',att:'Contains information licensed under the Open Government Licence – Canada.'},
  fr_h2:{short:'Front. Energy Res. 2024',name:'Life-cycle GHG emissions of hydrogen production and delivery. Frontiers in Energy Research (2024), doi:10.3389/fenrg.2024.1473383 (SMR without capture 9.3 kg CO₂e/kg H₂ well-to-gate; pipeline delivery 0.3 + station pressurization 1.2 kg CO₂e/kg)',year:'2024',url:'https://doi.org/10.3389/fenrg.2024.1473383',lic:'Open access (Frontiers, Creative Commons Attribution licence)',att:'© the authors, open access under a Creative Commons Attribution licence.'}
 };
 const PRESETS=[
@@ -139,15 +140,40 @@ function renderBar(){
 }
 function regionOpts(sel){let h='';['Canada','United States'].forEach(c=>{h+=`<optgroup label="${c}">`+Object.entries(REG).filter(e=>e[1].c===c).map(([k,r])=>`<option value="${k}"${k===sel?' selected':''}>${esc(r.name)} — ${fmt(r.g,0)} g/kWh</option>`).join('')+'</optgroup>'});return h}
 function tagHtml(id,note){if(id==='U')return '<span class="sv">Your input</span>';if(!id||id==='A')return `<span class="sv a"${note?` title="${esc(note)}"`:''}>Assumption${note?' · '+esc(note):''} — edit to fit your case</span>`;const so=SOURCES[id];return `<span class="sv"${note?` title="${esc(note)}"`:''}>Source: <a href="#src-${id}">${esc(so.short)}</a>${note?' · '+esc(note):''}</span>`}
-function fieldTag(s,key){const p=PBY[s.preset];if(key==='bkg')return Math.abs(num(s.bkg)-S.G.bkg)<1e-9?tagHtml(GSRC.bkg,GNOTES.bkg):tagHtml('U');if(!p||p[key]==null)return key==='repl'&&num(s.repl)===0?'':tagHtml('U');if(Math.abs(num(s[key])-num(p[key]))>1e-9)return tagHtml('U');return tagHtml((PSRC[p.id]||{})[key]||'A',NOTES[p.id+'.'+key])}
+function fieldTag(s,key){const o=s.srcOv&&s.srcOv[key];if(o&&Math.abs(num(s[key])-o.v)<1e-9)return tagHtml(o.id,o.n);const p=PBY[s.preset];if(key==='bkg')return Math.abs(num(s.bkg)-S.G.bkg)<1e-9?tagHtml(GSRC.bkg,GNOTES.bkg):tagHtml('U');if(!p||p[key]==null)return key==='repl'&&num(s.repl)===0?'':tagHtml('U');if(Math.abs(num(s[key])-num(p[key]))>1e-9)return tagHtml('U');return tagHtml((PSRC[p.id]||{})[key]||'A',NOTES[p.id+'.'+key])}
 function F(id,key,label,v,attrs,cls,s){return `<div class="${cls||''}"><label for="f${id}_${key}">${label}</label><input id="f${id}_${key}" data-k="${key}" type="number" step="any" value="${esc(v)}" ${attrs||''}>${s?fieldTag(s,key):''}</div>`}
 let openId=null;
+
+// ---- Real vehicle picker (NRCan Fuel Consumption Ratings) ----
+let VDB=null;
+function loadVDB(){if(VDB!==null)return;VDB='loading';fetch('vehicles.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{VDB=j;document.querySelectorAll('.vq').forEach(q=>{if(q.value)vSearch(q)})}).catch(()=>{VDB=false})}
+const PTN={ice:'Gasoline/diesel',hev:'Hybrid',bev:'Electric',phev:'Plug-in hybrid'};
+function vRow(r){return{y:r[0],mk:VDB.makes[r[1]],md:r[2],cl:VDB.classes[r[3]],tr:r[4],pt:r[5],fu:r[6],c:r[7],e:r[8],r:r[9],cdl:r[10]}}
+function vLabel(v){return `${v.y} ${v.mk} ${v.md}`}
+function vDesc(v){if(v.pt==='bev')return `${PTN.bev} · ${fmt(v.c,1)} kWh/100 km${v.r?` · ${fmt(v.r,0)} km range`:''}`;if(v.pt==='phev')return `${PTN.phev} · ${fmt(v.e,1)} kWh/100 km electric, ${fmt(v.c,1)} L/100 km on fuel${v.r?` · ${fmt(v.r,0)} km electric range`:''}`;return `${v.pt==='hev'?PTN.hev:(v.fu==='diesel'?'Diesel':'Gasoline')} · ${fmt(v.c,1)} L/100 km`}
+function vSearch(q){const box=q.parentElement.querySelector('.vres');const t=q.value.trim().toLowerCase();
+ if(t.length<2){box.innerHTML='';return}
+ if(VDB==='loading'||VDB===null){box.innerHTML='<p class="vmsg">Loading vehicle list…</p>';loadVDB();return}
+ if(VDB===false){box.innerHTML='<p class="vmsg">Vehicle list unavailable. Open the website over https (not as a local file).</p>';return}
+ const toks=t.split(/[^a-z0-9.+]+/).filter(Boolean);if(!toks.length){box.innerHTML='';return}const hits=[];
+ for(let i=0;i<VDB.rows.length&&hits.length<15;i++){const r=VDB.rows[i];const words=(r[0]+' '+VDB.makes[r[1]]+' '+r[2]+' '+VDB.classes[r[3]]+' '+PTN[r[5]]).toLowerCase().split(/[^a-z0-9.+]+/);if(toks.every(k=>words.some(w=>w.startsWith(k))))hits.push(i)}
+ box.innerHTML=hits.length?hits.map(i=>{const v=vRow(VDB.rows[i]);return `<button type="button" data-vi="${i}"><span>${esc(vLabel(v))}</span><small>${esc(vDesc(v))} · ${esc(v.cl)} · ${esc(v.tr)}</small></button>`}).join(''):'<p class="vmsg">No match. Try fewer words, e.g. just the model name.</p>'}
+function vApply(s,i){const v=vRow(VDB.rows[i]);const pick=v.pt==='bev'?(/pickup/i.test(v.cl)?'e_pickup':'bev'):v.pt==='phev'?'phev':v.pt==='hev'?'hev':(/pickup/i.test(v.cl)?'gas_pickup':'gas_car');
+ if(s.preset!==pick){const p=PBY[pick];['pt','fuel','cons','elec','uf','veh','bat','maint'].forEach(k=>{if(p[k]!=null)s[k]=p[k];else delete s[k]});s.repl=p.repl||0;s.preset=pick}
+ const nm=vLabel(v),src='official rating for '+nm;s.srcOv={};s.vname=nm+' ('+v.tr+')';
+ if(v.fu)s.fuel=v.fu;
+ s.cons=v.c;s.srcOv.cons={id:'nrcan',v:v.c,n:src+' (combined'+(v.pt==='phev'?', charge-sustaining':'')+')'};
+ if(v.pt==='phev'){s.elec=v.e;s.srcOv.elec={id:'nrcan',v:v.e,n:src+' (charge-depleting)'}}
+ if((v.pt==='bev'||v.pt==='phev')&&v.r>0){const kwh=v.pt==='bev'?v.c:v.e;const b=Math.round(v.r*kwh/100*0.9);s.bat=b;s.srcOv.bat={id:'nrcan',v:b,n:'Derived: '+fmt(v.r,0)+' km range × '+fmt(kwh,1)+' kWh/100 km × 0.9 (charging-loss assumption)'}}
+ const reg=REG[s.region];s.name=nm+(reg?' · '+reg.name:'');
+}
 function renderCards(){
  const list=S.scen[S.seg];
  $('cards').innerHTML=list.map((s,i)=>{
   const occL=S.seg==='passenger'?'Average occupancy (people)':'Average payload (tonnes)';
   const consL=s.pt==='bev'?'Electricity (kWh/100 km, at plug)':s.pt==='fcev'?'Hydrogen (kg/100 km)':s.pt==='phev'?'Fuel when battery empty (L/100 km)':'Fuel use (L/100 km)';
   let f=`<div class="full"><label for="f${s.id}_name">Name</label><input id="f${s.id}_name" data-k="name" type="text" value="${esc(s.name)}"></div>`;
+  if(S.seg==='passenger'&&['ice','hev','bev','phev'].includes(s.pt))f+=`<div class="full vpick"><label for="vq${s.id}">Choose a real vehicle (NRCan ratings, 2012–2026)</label><input id="vq${s.id}" class="vq" type="search" autocomplete="off" placeholder="Type make or model, e.g. RAV4, Model Y, F-150"><div class="vres"></div><span class="sv">${s.vname?'Selected: '+esc(s.vname)+' — fuel/electricity values from NRCan':'Optional: fills in official fuel or electricity use for that vehicle'}</span></div>`;
   f+=`<div class="full"><label for="f${s.id}_region">Region / electricity grid</label><select id="f${s.id}_region" data-k="region">${regionOpts(s.region)}</select>${tagHtml((REG[s.region]||{}).us?'egrid':'eccc_ef',(REG[s.region]||{}).us?'Generation-based rate; US grid loss factor added':'Consumption intensity')}</div>`;
   f+=F(s.id,'occ',occL,s.occ,'min="0"','',s)+F(s.id,'cons',consL,s.cons,'min="0"','',s);
   if(s.pt==='phev')f+=F(s.id,'elec','Electricity in EV mode (kWh/100 km)',s.elec,'','',s)+F(s.id,'uf','Share of km on electricity (%)',s.uf,'min="0" max="100"','',s);
@@ -219,12 +245,12 @@ function renderG(){$('gf').innerHTML=Object.keys(GDEF).map(k=>`<div><label for="
 function toast(t){$('toast').textContent=t;setTimeout(()=>{if($('toast').textContent===t)$('toast').textContent=''},2500)}
 function findS(el){const card=el.closest('.card');if(!card)return null;return S.scen[S.seg].find(x=>x.id==card.dataset.id)}
 
-$('cards').addEventListener('input',e=>{const s=findS(e.target),k=e.target.dataset.k;if(!s||!k)return;{const t=e.target.nextElementSibling;if(t&&t.classList.contains('sv')&&e.target.type==='number'){s[k]=e.target.value;const h=fieldTag(s,k);if(h){const w=document.createElement('span');w.innerHTML=h;t.replaceWith(w.firstChild)}}}s[k]=e.target.type==='number'&&k!=='gridOv'?e.target.value:e.target.value;
+$('cards').addEventListener('input',e=>{if(e.target.classList.contains('vq')){vSearch(e.target);return}const s=findS(e.target),k=e.target.dataset.k;if(!s||!k)return;{const t=e.target.nextElementSibling;if(t&&t.classList.contains('sv')&&e.target.type==='number'){s[k]=e.target.value;const h=fieldTag(s,k);if(h){const w=document.createElement('span');w.innerHTML=h;t.replaceWith(w.firstChild)}}}s[k]=e.target.type==='number'&&k!=='gridOv'?e.target.value:e.target.value;
  if(k==='name'){const n=e.target.closest('.card').querySelector('.nm');n.textContent=(S.scen[S.seg][0]===s?'Baseline · ':'')+s.name}
  if(k==='h2'||k==='region'){}render()});
 $('cards').addEventListener('change',e=>{const k=e.target.dataset.k;if(k==='h2'){const s=findS(e.target);openId=s.id;renderCards();render()}});
-$('cards').addEventListener('toggle',e=>{if(e.target.open)openId=+e.target.dataset.id},true);
-$('cards').addEventListener('click',e=>{const a=e.target.dataset.a;if(!a)return;e.preventDefault();const s=findS(e.target),L=S.scen[S.seg],i=L.indexOf(s);
+$('cards').addEventListener('toggle',e=>{if(e.target.open){openId=+e.target.dataset.id;loadVDB()}},true);
+$('cards').addEventListener('click',e=>{const vb=e.target.closest('[data-vi]');if(vb){const s=findS(vb);if(s&&VDB&&VDB.rows){vApply(s,+vb.dataset.vi);openId=s.id;renderCards();render();toast('Vehicle applied: '+s.vname)}return}const a=e.target.dataset.a;if(!a)return;e.preventDefault();const s=findS(e.target),L=S.scen[S.seg],i=L.indexOf(s);
  if(a==='del'){L.splice(i,1);toast('Scenario deleted')}
  if(a==='dup'){const c=Object.assign({},s,{id:uid++,name:s.name+' (copy)'});L.splice(i+1,0,c);openId=c.id}
  if(a==='up'){L.splice(i,1);L.unshift(s)}
@@ -253,7 +279,7 @@ const STEPS=[
  {s:'#segBtns',t:'1. Choose a segment',x:'Passenger compares cars, pickups and buses. Freight compares vans and trucks. Each segment keeps its own set of scenarios.'},
  {s:'#fu',t:'2. Pick the functional unit',x:'Per passenger-km (or tonne-km) is the fairest comparison between vehicles of different sizes. You can also show per vehicle-km or lifetime totals, in km or miles.'},
  {s:'.add',t:'3. Add a scenario',x:'Choose a vehicle type and click Add. A scenario is one vehicle, in one region, with its own assumptions. Try comparing the same EV in different provinces or states.'},
- {s:'#cards .card',open:true,t:'4. Edit any scenario',x:'Open a card to change the electricity grid region, occupancy or payload, energy use, lifetime distance, battery size, low-carbon fuel share, or yearly grid decarbonization. Every chart updates instantly.'},
+ {s:'#cards .card',open:true,t:'4. Edit any scenario',x:'Open a card to search for a real vehicle (official NRCan ratings, 2012–2026) or change the electricity grid region, occupancy or payload, energy use, lifetime distance, battery size, low-carbon fuel share, or yearly grid decarbonization. Every chart updates instantly.'},
  {s:'#cards .card',t:'5. The baseline',x:'The first card is the baseline for comparisons and break-even. Use "Make baseline" on any other card to change it, or Duplicate to test a variation.'},
  {s:'#c1',t:'6. Emissions by life-cycle stage',x:'Each bar splits emissions into stages. Hover a segment for its exact value. Tailpipe (red) dominates fossil vehicles; electricity production (amber) depends on the grid.'},
  {s:'#c2',t:'7. Cumulative emissions and break-even',x:'Lines start at manufacturing emissions and rise with distance. A diamond marks where a cleaner vehicle catches up with the baseline: its carbon break-even.'},

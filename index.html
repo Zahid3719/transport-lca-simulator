@@ -71,6 +71,9 @@ details.box>summary{cursor:pointer;font-weight:600;min-height:32px}
 .sv a{color:inherit}.sv.a{color:light-dark(#8a5a00,#e3b450)}
 .srcs{padding-left:2em;font-size:14px}.srcs li{margin-bottom:10px}.srcs .lic{color:var(--mute);font-size:13px}
 .foot{border-top:1px solid var(--rule);font-size:13px;color:var(--mute)}
+.vpick{position:relative}.vres{display:flex;flex-direction:column;max-height:320px;overflow:auto;border:1px solid var(--rule);border-top:0;background:var(--field)}.vres:empty{display:none}
+.vres button{display:block;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);padding:8px 10px;font:inherit;font-size:15px;color:var(--ink);cursor:pointer;min-height:44px;width:100%}
+.vres button:hover,.vres button:focus-visible{background:var(--panel)}.vres small{display:block;font-size:13px;color:var(--mute)}.vmsg{margin:0;padding:10px;font-size:14px;color:var(--mute)}
 .tourbtn{margin-left:auto}
 #tour[hidden]{display:none}
 .tour-hl{position:absolute;z-index:50;border:3px solid var(--red);box-shadow:0 0 0 9999px rgba(8,14,18,.62);pointer-events:none;transition:all .25s ease}
@@ -126,7 +129,7 @@ details.box>summary{cursor:pointer;font-weight:600;min-height:32px}
         <li><b>Pick a segment.</b> Passenger compares cars, pickups, buses and coaches; Freight compares vans and trucks.</li>
         <li><b>Choose how to show results.</b> Per passenger-km (or tonne-km) is fairest when vehicles carry different loads. Per vehicle-km and lifetime totals are also available, in km or miles.</li>
         <li><b>Add scenarios.</b> Pick a vehicle type and click Add. Each scenario is one vehicle in one region with its own assumptions.</li>
-        <li><b>Edit a scenario.</b> Open its card to change the region (electricity grid), occupancy or payload, fuel or electricity use, lifetime distance, battery size, manufacturing footprint, low-carbon fuel blend or yearly grid decarbonization.</li>
+        <li><b>Edit a scenario.</b> Open its card and search for a real vehicle by make or model to use its official NRCan fuel or electricity rating, or change the region (electricity grid), occupancy or payload, fuel or electricity use, lifetime distance, battery size, manufacturing footprint, low-carbon fuel blend or yearly grid decarbonization.</li>
         <li><b>Set the baseline.</b> The first card is the baseline. Use "Make baseline" on any card to compare everything against it.</li>
         <li><b>Read the charts.</b> Hover for exact values, drag to zoom, and double-click to reset. Click a legend item to hide or show it.</li>
         <li><b>Export or save.</b> Copy the results table as CSV for Excel, or copy the scenario JSON to share or reload later. Scenarios are also remembered in your browser.</li>

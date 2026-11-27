@@ -61,3 +61,21 @@ test('gasoline car tailpipe ≈ 138 g CO2e per passenger-km', () => {
   const g = (car.cons / 100) * G.gTTW * 1000 / car.occ;
   assert.ok(Math.abs(g - 137.7) < 0.5, String(g));
 });
+
+test('NRCan vehicle list is complete and plausible', () => {
+  const V = JSON.parse(readFileSync(new URL('./vehicles.json', import.meta.url), 'utf8'));
+  assert.match(V.meta.licence, /Open Government Licence/);
+  assert.ok(V.rows.length > 2000, 'too few vehicles: ' + V.rows.length);
+  const pts = new Set();
+  for (const r of V.rows) {
+    const [y, mk, md, cl, , pt, fu, c, e, rg] = r;
+    const id = `${y} ${V.makes[mk]} ${md}`;
+    assert.ok(y >= 2012 && y <= 2030, id + ' year');
+    assert.ok(V.makes[mk] && V.classes[cl] && md, id + ' names');
+    pts.add(pt);
+    if (pt === 'bev') assert.ok(c > 8 && c < 60, id + ' kWh/100 km');
+    else assert.ok(c > 2 && c < 30 && ['gasoline', 'diesel'].includes(fu), id + ' L/100 km or fuel');
+    if (pt === 'phev') assert.ok(e > 8 && e < 60 && rg > 0, id + ' PHEV electric values');
+  }
+  for (const p of ['ice', 'hev', 'bev', 'phev']) assert.ok(pts.has(p), 'missing powertrain ' + p);
+});
