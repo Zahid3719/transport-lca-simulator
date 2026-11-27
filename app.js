@@ -6,28 +6,82 @@ const REG={};
 CA.forEach(r=>REG['CA-'+r[0]]={name:r[1],c:'Canada',g:r[2],us:0});
 US.forEach(r=>REG['US-'+r[0]]={name:r[1],c:'United States',g:r[2]*LB,us:1});
 
+const MODEL_VERSION='1.2',DATA_VERSION='2026-11';
+// Every default value is tagged with its source (see SOURCES) or 'A' = assumption (author estimate, user-editable).
+const SOURCES={
+ eccc_ef:{short:'ECCC',name:'Environment and Climate Change Canada — Emission Factors and Reference Values (federal GHG offset system): Table 5.4 grid electricity consumption intensity; Table 4.4 refined petroleum product combustion factors',year:'2024–2025',url:'https://www.canada.ca/en/environment-climate-change/services/climate-change/pricing-pollution-how-it-will-work/output-based-pricing-system/federal-greenhouse-gas-offset-system/emission-factors-reference-values.html',lic:'Open Government Licence – Canada 2.0',att:'Contains information licensed under the Open Government Licence – Canada.'},
+ cfr:{short:'CFR',name:'Clean Fuel Regulations (SOR/2022-140): Schedule 2 energy densities (gasoline 34.69 MJ/L, diesel 38.65 MJ/L) and 2016 baseline carbon intensities (gasoline 95, diesel 93 g CO₂e/MJ)',year:'2022, current to 2026',url:'https://laws-lois.justice.gc.ca/eng/regulations/SOR-2022-140/',lic:'Federal law of Canada — reproduction permitted (Reproduction of Federal Law Order)',att:'Source: Justice Laws Website, Government of Canada.'},
+ egrid:{short:'EPA eGRID',name:'U.S. EPA — Emissions & Generation Resource Integrated Database (eGRID2023, rev. 2): subregion total output CO₂e emission rates',year:'2025',url:'https://www.epa.gov/egrid/summary-data',lic:'U.S. Government work (public domain); EPA states eGRID may be used commercially and non-commercially',att:'U.S. EPA (2025). Emissions & Generation Resource Integrated Database (eGRID), 2023.'},
+ epa_pp:{short:'EPA',name:'U.S. EPA — Power Profiler: Terms, Calculations and Data Sources (grid gross loss 5.0%)',year:'2025',url:'https://www.epa.gov/system/files/documents/2024-04/power-profiler-terms-calculations-and-data-sources.pdf',lic:'U.S. Government work (public domain)',att:'U.S. EPA, Power Profiler documentation.'},
+ doe_ldv:{short:'DOE',name:'U.S. DOE Vehicle Technologies Office — Program Record: Details for the Light Duty Vehicle GHG Life Cycle Assessment Fact Sheet (small SUVs: 26.5 mpg gasoline; 114 MPGe, 90 kWh EV; 183,363 lifetime miles). Values produced by DOE with Argonne National Laboratory’s R&D GREET 2023',year:'2024',url:'https://www.energy.gov/sites/default/files/2025-01/EERE_DAS-T_Record_GREET_LDV_Fact_Sheet_FINAL.pdf',lic:'U.S. Government work (public domain)',att:'U.S. Department of Energy (2024); underlying model: R&D GREET 2023, Argonne National Laboratory.'},
+ doe_fotw:{short:'DOE',name:'U.S. DOE — Fact of the Week #1357: small electric SUV life-cycle GHG (battery production ≈ 30 g CO₂e/mile over 183,363 miles). Values from R&D GREET 2023',year:'2024',url:'https://www.energy.gov/node/4844141',lic:'U.S. Government work (public domain)',att:'U.S. Department of Energy (2024); underlying model: R&D GREET 2023, Argonne National Laboratory.'},
+ afdc:{short:'DOE AFDC',name:'U.S. DOE Alternative Fuels Data Center — Average Fuel Economy by Major Vehicle Category (FHWA Highway Statistics 2024 and others; in gasoline-gallon equivalents)',year:'2026',url:'https://afdc.energy.gov/data/10310',lic:'U.S. Government work (public domain)',att:'U.S. DOE Alternative Fuels Data Center.'},
+ hirz:{short:'Hirz & Nguyen 2022',name:'Hirz, M.; Nguyen, T.T. Life-Cycle CO₂-Equivalent Emissions of Cars Driven by Conventional and Electric Propulsion Systems. World Electric Vehicle Journal 13(4):61 (C-segment cars: ICE ≈ 7.5 t, HEV 9.0 t, BEV 14.0 t incl. 7.0 t battery)',year:'2022',url:'https://doi.org/10.3390/wevj13040061',lic:'CC BY 4.0',att:'© 2022 the authors, licensed under CC BY 4.0.'},
+ tuhh:{short:'Future Transp. 2025',name:'CO₂e Life-Cycle Assessment: Twin Comparison of Battery–Electric and Diesel Heavy-Duty Tractor Units with Real-World Data. Future Transportation 5(1):12, Hamburg University of Technology (diesel tractor 21.1 t; BEV tractor 60.6 t incl. 34.1 t for a 540 kWh battery; 25.08 L vs 113.91 kWh/100 km; 1,000,000 km; 130,000 km/yr)',year:'2025',url:'https://doi.org/10.3390/futuretransp5010012',lic:'CC BY 4.0',att:'© 2025 the authors, licensed under CC BY 4.0.'},
+ bus25:{short:'Energies 2025',name:'Life Cycle Assessment of Different Powertrain Alternatives for a Clean Urban Bus Across Diverse Weather Conditions. Energies 18:4522, Politecnico di Torino (12 m bus, 700,000 km, 336 kWh battery with two replacements, maintenance 32 g CO₂/km)',year:'2025',url:'https://doi.org/10.3390/en18174522',lic:'CC BY 4.0',att:'© 2025 the authors, licensed under CC BY 4.0.'},
+ doe_pem:{short:'DOE HFTO',name:'U.S. DOE Hydrogen and Fuel Cell Technologies Office — Technical Targets for PEM Electrolysis (system energy use 55 kWh/kg H₂, 2022 status)',year:'2024',url:'https://www.energy.gov/eere/fuelcells/technical-targets-proton-exchange-membrane-electrolysis',lic:'U.S. Government work (public domain)',att:'U.S. Department of Energy.'},
+ fr_h2:{short:'Front. Energy Res. 2024',name:'Life-cycle GHG emissions of hydrogen production and delivery. Frontiers in Energy Research (2024), doi:10.3389/fenrg.2024.1473383 (SMR without capture 9.3 kg CO₂e/kg H₂ well-to-gate; pipeline delivery 0.3 + station pressurization 1.2 kg CO₂e/kg)',year:'2024',url:'https://doi.org/10.3389/fenrg.2024.1473383',lic:'Open access (Frontiers, Creative Commons Attribution licence)',att:'© the authors, open access under a Creative Commons Attribution licence.'}
+};
 const PRESETS=[
- {id:'gas_car',seg:'passenger',label:'Gasoline car / small SUV',pt:'ice',fuel:'gasoline',cons:8.9,veh:7.5,bat:0,L:290000,A:20000,occ:1.5,maint:5},
- {id:'hev',seg:'passenger',label:'Hybrid (HEV)',pt:'hev',fuel:'gasoline',cons:5.6,veh:7.8,bat:1.5,L:290000,A:20000,occ:1.5,maint:5},
- {id:'phev',seg:'passenger',label:'Plug-in hybrid (PHEV)',pt:'phev',fuel:'gasoline',cons:6.8,elec:20,uf:50,veh:7.8,bat:17,L:290000,A:20000,occ:1.5,maint:5},
- {id:'bev',seg:'passenger',label:'Battery-electric car / small SUV',pt:'bev',cons:18.4,veh:7.0,bat:75,L:290000,A:20000,occ:1.5,maint:4},
- {id:'gas_pickup',seg:'passenger',label:'Gasoline pickup truck',pt:'ice',fuel:'gasoline',cons:12.4,veh:10.5,bat:0,L:320000,A:22000,occ:1.3,maint:6},
- {id:'e_pickup',seg:'passenger',label:'Electric pickup truck',pt:'bev',cons:30,veh:9.5,bat:120,L:320000,A:22000,occ:1.3,maint:5},
- {id:'fcev_car',seg:'passenger',label:'Hydrogen fuel-cell car',pt:'fcev',cons:0.95,veh:9.5,bat:1.6,L:290000,A:20000,occ:1.5,maint:5},
- {id:'d_bus',seg:'passenger',label:'Diesel transit bus',pt:'ice',fuel:'diesel',cons:52,veh:55,bat:0,L:800000,A:60000,occ:14,maint:15},
- {id:'e_bus',seg:'passenger',label:'Battery-electric transit bus',pt:'bev',cons:125,veh:50,bat:450,L:800000,A:60000,occ:14,maint:12},
- {id:'coach',seg:'passenger',label:'Diesel intercity coach',pt:'ice',fuel:'diesel',cons:36,veh:60,bat:0,L:1500000,A:120000,occ:30,maint:15},
- {id:'gas_van',seg:'freight',label:'Gasoline cargo van',pt:'ice',fuel:'gasoline',cons:15,veh:10,bat:0,L:300000,A:30000,occ:0.8,maint:6},
- {id:'e_van',seg:'freight',label:'Electric cargo van',pt:'bev',cons:32,veh:9,bat:90,L:300000,A:30000,occ:0.8,maint:5},
- {id:'d_box',seg:'freight',label:'Diesel box truck (Class 6)',pt:'ice',fuel:'diesel',cons:28,veh:20,bat:0,L:600000,A:40000,occ:3.5,maint:10},
+ {id:'gas_car',seg:'passenger',label:'Gasoline car / small SUV',pt:'ice',fuel:'gasoline',cons:8.9,veh:7.5,bat:0,L:295000,A:20000,occ:1.5,maint:5},
+ {id:'hev',seg:'passenger',label:'Hybrid (HEV)',pt:'hev',fuel:'gasoline',cons:6.7,veh:8.9,bat:1.3,L:295000,A:20000,occ:1.5,maint:5},
+ {id:'phev',seg:'passenger',label:'Plug-in hybrid (PHEV)',pt:'phev',fuel:'gasoline',cons:6.7,elec:20,uf:50,veh:8.9,bat:17,L:295000,A:20000,occ:1.5,maint:5},
+ {id:'bev',seg:'passenger',label:'Battery-electric car / small SUV',pt:'bev',cons:18.4,veh:7.0,bat:90,L:295000,A:20000,occ:1.5,maint:4},
+ {id:'gas_pickup',seg:'passenger',label:'Gasoline pickup truck',pt:'ice',fuel:'gasoline',cons:12.7,veh:11.8,bat:0,L:295000,A:20000,occ:1.3,maint:6},
+ {id:'e_pickup',seg:'passenger',label:'Electric pickup truck',pt:'bev',cons:30,veh:11.0,bat:120,L:295000,A:20000,occ:1.3,maint:5},
+ {id:'fcev_car',seg:'passenger',label:'Hydrogen fuel-cell car',pt:'fcev',cons:0.95,veh:9.5,bat:1.6,L:295000,A:20000,occ:1.5,maint:5},
+ {id:'d_bus',seg:'passenger',label:'Diesel transit bus',pt:'ice',fuel:'diesel',cons:58,veh:55,bat:0,L:700000,A:60000,occ:14,maint:32},
+ {id:'e_bus',seg:'passenger',label:'Battery-electric transit bus',pt:'bev',cons:130,veh:50,bat:336,repl:2,L:700000,A:60000,occ:14,maint:32},
+ {id:'coach',seg:'passenger',label:'Diesel intercity coach',pt:'ice',fuel:'diesel',cons:36,veh:60,bat:0,L:1500000,A:120000,occ:30,maint:32},
+ {id:'gas_van',seg:'freight',label:'Gasoline cargo van',pt:'ice',fuel:'gasoline',cons:12.7,veh:12.9,bat:0,L:300000,A:30000,occ:0.8,maint:6},
+ {id:'e_van',seg:'freight',label:'Electric cargo van',pt:'bev',cons:32,veh:12.0,bat:90,L:300000,A:30000,occ:0.8,maint:5},
+ {id:'d_box',seg:'freight',label:'Diesel box truck (Class 6)',pt:'ice',fuel:'diesel',cons:29.3,veh:20,bat:0,L:600000,A:40000,occ:3.5,maint:10},
  {id:'e_box',seg:'freight',label:'Electric box truck (Class 6)',pt:'bev',cons:90,veh:18,bat:250,L:600000,A:40000,occ:3.5,maint:8},
- {id:'d_c8',seg:'freight',label:'Diesel tractor-trailer (Class 8)',pt:'ice',fuel:'diesel',cons:36,veh:45,bat:0,L:1500000,A:150000,occ:15,maint:20},
- {id:'e_c8',seg:'freight',label:'Battery-electric tractor-trailer (Class 8)',pt:'bev',cons:130,veh:40,bat:700,L:1500000,A:150000,occ:14,maint:16},
- {id:'h_c8',seg:'freight',label:'Hydrogen fuel-cell tractor-trailer (Class 8)',pt:'fcev',cons:8.5,veh:50,bat:50,L:1500000,A:150000,occ:14.5,maint:18}
+ {id:'d_c8',seg:'freight',label:'Diesel Class 8 truck (tractor)',pt:'ice',fuel:'diesel',cons:33.5,veh:21.1,bat:0,L:1000000,A:130000,occ:15,maint:20},
+ {id:'e_c8',seg:'freight',label:'Battery-electric Class 8 truck (tractor)',pt:'bev',cons:152,veh:26.5,bat:540,L:1000000,A:130000,occ:14,maint:16},
+ {id:'h_c8',seg:'freight',label:'Hydrogen fuel-cell Class 8 truck (tractor)',pt:'fcev',cons:8.5,veh:50,bat:50,L:1000000,A:130000,occ:14.5,maint:18}
 ];
+const PSRC={
+ gas_car:{cons:'doe_ldv',veh:'hirz',L:'doe_ldv',A:'A',occ:'A',maint:'A'},
+ hev:{cons:'hirz',veh:'hirz',bat:'hirz',L:'doe_ldv',A:'A',occ:'A',maint:'A'},
+ phev:{cons:'hirz',elec:'hirz',uf:'A',veh:'hirz',bat:'A',L:'doe_ldv',A:'A',occ:'A',maint:'A'},
+ bev:{cons:'doe_ldv',veh:'hirz',bat:'doe_ldv',L:'doe_ldv',A:'A',occ:'A',maint:'A'},
+ gas_pickup:{cons:'afdc',veh:'hirz',L:'A',A:'A',occ:'A',maint:'A'},
+ e_pickup:{cons:'A',veh:'hirz',bat:'A',L:'A',A:'A',occ:'A',maint:'A'},
+ fcev_car:{cons:'A',veh:'A',bat:'A',L:'A',A:'A',occ:'A',maint:'A'},
+ d_bus:{cons:'afdc',veh:'A',L:'bus25',A:'A',occ:'A',maint:'bus25'},
+ e_bus:{cons:'A',veh:'A',bat:'bus25',repl:'bus25',L:'bus25',A:'A',occ:'A',maint:'bus25'},
+ coach:{cons:'A',veh:'A',L:'A',A:'A',occ:'A',maint:'bus25'},
+ gas_van:{cons:'afdc',veh:'hirz',L:'A',A:'A',occ:'A',maint:'A'},
+ e_van:{cons:'A',veh:'hirz',bat:'A',L:'A',A:'A',occ:'A',maint:'A'},
+ d_box:{cons:'afdc',veh:'A',L:'A',A:'A',occ:'A',maint:'A'},
+ e_box:{cons:'A',veh:'A',bat:'A',L:'A',A:'A',occ:'A',maint:'A'},
+ d_c8:{cons:'afdc',veh:'tuhh',L:'tuhh',A:'tuhh',occ:'A',maint:'A'},
+ e_c8:{cons:'tuhh',veh:'tuhh',bat:'tuhh',L:'tuhh',A:'tuhh',occ:'A',maint:'A'},
+ h_c8:{cons:'A',veh:'A',bat:'A',L:'tuhh',A:'tuhh',occ:'A',maint:'A'}
+};
+const NOTES={
+ 'gas_car.cons':'26.5 mpg (E10 small SUV, 2024) = 8.9 L/100 km','gas_car.veh':'Compact ICE car; implied by HEV 9.0 t being 20% higher','gas_car.L':'183,363 miles ≈ 295,000 km',
+ 'hev.cons':'Derived: 8.9 L/100 km × 0.75 (HEV/ICE ratio 4.5/6.0 L/100 km in the source)','hev.veh':'9.0 t HEV total minus its 1.3 kWh battery','hev.L':'Same lifetime as small SUV (DOE)',
+ 'phev.cons':'Charge-sustaining mode assumed equal to HEV','phev.elec':'BEV consumption incl. charging losses in the source','phev.veh':'HEV value from the source','phev.L':'Same lifetime as small SUV (DOE)','phev.uf':'Real-world PHEV electric shares are often lower than official ratings',
+ 'bev.cons':'114 MPGe = 18.4 kWh/100 km','bev.veh':'14.0 t BEV total minus 7.0 t battery','bev.bat':'2024 small electric SUV, 300-mile range','bev.L':'183,363 miles ≈ 295,000 km',
+ 'gas_pickup.cons':'Light truck/van on-road average 18.5 mpg = 12.7 L/100 km','gas_pickup.veh':'Derived: 7.5 t × 2,200 kg ÷ 1,400 kg (curb-mass scaling; pickup mass assumed)',
+ 'e_pickup.veh':'Derived: 7.0 t × 2,200 kg ÷ 1,400 kg (curb-mass scaling; mass assumed)',
+ 'd_bus.cons':'Transit bus 3.64 mpg (gasoline-gallon equivalent) = 58 L diesel/100 km using CFR energy densities','d_bus.L':'12 m urban bus lifetime','d_bus.maint':'Same value used for all powertrains in the source',
+ 'e_bus.cons':'Consistent with the ≤1.3 kWh/km battery-sizing threshold in Energies 2025','e_bus.bat':'Baseline NMC battery','e_bus.repl':'Two pack replacements over 700,000 km','e_bus.L':'12 m urban bus lifetime','e_bus.maint':'Same value for all powertrains in the source',
+ 'coach.maint':'Urban bus value applied to coaches',
+ 'gas_van.cons':'Light truck/van on-road average 18.5 mpg = 12.7 L/100 km','gas_van.veh':'Derived: 7.5 t × 2,400 kg ÷ 1,400 kg (curb-mass scaling; van mass assumed)',
+ 'e_van.veh':'Derived: 7.0 t × 2,400 kg ÷ 1,400 kg (curb-mass scaling; van mass assumed)',
+ 'd_box.cons':'Delivery truck 7.19 mpg (gasoline-gallon equivalent) = 29.3 L diesel/100 km using CFR energy densities',
+ 'd_c8.cons':'Class 8 truck 6.30 mpg (gasoline-gallon equivalent) = 33.5 L diesel/100 km using CFR energy densities','d_c8.veh':'Tractor unit cradle-to-gate; trailer not included','d_c8.L':'1,000,000 km over 7 years','d_c8.A':'130,000 km per year',
+ 'e_c8.cons':'Derived: 33.5 L/100 km × 4.54 kWh/L, the electric-to-diesel energy ratio measured in the twin study (113.91 kWh vs 25.08 L per 100 km)','e_c8.veh':'60.6 t total minus 34.1 t battery; trailer not included','e_c8.bat':'540 kWh pack (≈63 kg CO₂e/kWh in the source)','e_c8.L':'1,000,000 km over 7 years','e_c8.A':'130,000 km per year',
+ 'h_c8.L':'Same as Class 8 trucks in the twin study','h_c8.A':'Same as Class 8 trucks in the twin study'
+};
+const GDEF={gTTW:2.32,gWTT:0.98,dTTW:2.69,dWTT:0.91,h2smr:9.3,h2del:1.5,h2kwh:55,up:10,usloss:5,bioRed:60,bkg:61};
+const GLAB={gTTW:'Gasoline tailpipe (kg CO₂e/L)',gWTT:'Gasoline upstream (kg CO₂e/L)',dTTW:'Diesel tailpipe (kg CO₂e/L)',dWTT:'Diesel upstream (kg CO₂e/L)',h2smr:'Hydrogen SMR, well-to-gate (kg CO₂e/kg H₂)',h2del:'Hydrogen delivery & dispensing (kg CO₂e/kg H₂)',h2kwh:'Electrolysis (kWh/kg H₂)',up:'Electricity upstream adder (%)',usloss:'US grid loss factor (%)',bioRed:'Low-carbon fuel life-cycle cut (%)',bkg:'Default battery (kg CO₂e/kWh)'};
+const GSRC={gTTW:'eccc_ef',gWTT:'cfr',dTTW:'eccc_ef',dWTT:'cfr',h2smr:'fr_h2',h2del:'fr_h2',h2kwh:'doe_pem',up:'A',usloss:'epa_pp',bioRed:'A',bkg:'doe_fotw'};
+const GNOTES={gTTW:'Motor gasoline: 2,307 g CO₂ + 0.1 g CH₄ + 0.02 g N₂O per L (AR5 GWPs)',gWTT:'Derived: 95 g/MJ × 34.69 MJ/L − tailpipe = 0.98 kg/L',dTTW:'Diesel: 2,681 g CO₂ + 0.078 g CH₄ + 0.022 g N₂O per L (AR5 GWPs)',dWTT:'Derived: 93 g/MJ × 38.65 MJ/L − tailpipe = 0.91 kg/L',h2smr:'SMR without carbon capture, R&D GREET result reported in the source',h2del:'Pipeline delivery 0.3 + station pressurization 1.2',h2kwh:'PEM system, 2022 status',up:'Fuel extraction and grid infrastructure upstream of power plants; no single open source — adjust as needed',usloss:'Applied to US generation-based rates; Canadian values are already consumption-based',bioRed:'Generic; real pathways vary widely',bkg:'Derived: 30 g/mile × 183,363 miles ÷ 90 kWh ≈ 61; corroborated by ≈63 in Future Transp. 2025'};
 const PBY=Object.fromEntries(PRESETS.map(p=>[p.id,p]));
-const GDEF={gTTW:2.32,gWTT:0.73,dTTW:2.69,dWTT:0.65,h2smr:12,h2kwh:55,up:10,usloss:5,bioRed:60,bkg:65};
-const GLAB={gTTW:'Gasoline tailpipe (kg CO₂e/L)',gWTT:'Gasoline upstream (kg CO₂e/L)',dTTW:'Diesel tailpipe (kg CO₂e/L)',dWTT:'Diesel upstream (kg CO₂e/L)',h2smr:'Hydrogen SMR (kg CO₂e/kg H₂)',h2kwh:'Electrolysis (kWh/kg H₂)',up:'Electricity upstream adder (%)',usloss:'US grid loss factor (%)',bioRed:'Low-carbon fuel life-cycle cut (%)',bkg:'Default battery (kg CO₂e/kWh)'};
 const COLORS=['#2e6f8e','#e3120b','#d89b00','#7b5ea7','#5aa0c0','#8a5a44','#3d9970','#c2185b'];
 const STAGES=[['veh','Vehicle manufacturing','#2e6f8e'],['bat','Battery manufacturing','#8fb8cc'],['wtt','Fuel & electricity production','#d89b00'],['ttw','Tailpipe','#e3120b'],['mnt','Maintenance & end-of-life','#a7a7a7']];
 
@@ -37,8 +91,8 @@ function examples(){return{passenger:[mk('gas_car','CA-BC','Gasoline SUV · BC')
  freight:[mk('d_c8','CA-ON','Diesel Class 8 · Ontario'),mk('e_c8','CA-ON','Electric Class 8 · Ontario'),mk('e_c8','US-ERCT','Electric Class 8 · Texas'),mk('h_c8','CA-AB','Hydrogen Class 8 (SMR) · Alberta')]}}
 
 let S={seg:'passenger',unit:'km',fu:'pu',G:Object.assign({},GDEF),scen:examples()};
-try{const s=JSON.parse(localStorage.getItem('tlca-v1'));if(s&&s.scen){S=Object.assign(S,s);S.G=Object.assign({},GDEF,s.G);uid=1+Math.max(0,...[...S.scen.passenger,...S.scen.freight].map(x=>x.id||0))}}catch(e){}
-function save(){try{localStorage.setItem('tlca-v1',JSON.stringify(S))}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem('tlca-v2'));if(s&&s.scen){S=Object.assign(S,s);S.G=Object.assign({},GDEF,s.G);uid=1+Math.max(0,...[...S.scen.passenger,...S.scen.freight].map(x=>x.id||0))}}catch(e){}
+function save(){try{localStorage.setItem('tlca-v2',JSON.stringify(S))}catch(e){}}
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -60,7 +114,7 @@ function calc(s,ov){
   fTTW=lpk*ttw*(1-b)*1000;fWTT=lpk*wtw*1000-fTTW}
  if(s.pt==='bev')kwh=num(s.cons)/100;
  if(s.pt==='phev')kwh=num(s.elec)/100*num(s.uf)/100;
- if(s.pt==='fcev'){const kg=num(s.cons)/100;if(s.h2==='elec')kwh=kg*G.h2kwh;else h2=kg*G.h2smr*1000}
+ if(s.pt==='fcev'){const kg=num(s.cons)/100;if(s.h2==='elec'){kwh=kg*G.h2kwh;h2=kg*G.h2del*1000}else h2=kg*(G.h2smr+G.h2del)*1000}
  const veh=num(s.veh)*1e6,bat=num(s.bat)*num(s.bkg)*1000*(1+num(s.repl));
  const mnt=num(s.maint);
  const elecCum=x=>kwh*grid*A*I(x/A,d);
@@ -84,7 +138,9 @@ function renderBar(){
  $('addPreset').innerHTML=PRESETS.filter(p=>p.seg===S.seg).map(p=>`<option value="${p.id}">${esc(p.label)}</option>`).join('');
 }
 function regionOpts(sel){let h='';['Canada','United States'].forEach(c=>{h+=`<optgroup label="${c}">`+Object.entries(REG).filter(e=>e[1].c===c).map(([k,r])=>`<option value="${k}"${k===sel?' selected':''}>${esc(r.name)} — ${fmt(r.g,0)} g/kWh</option>`).join('')+'</optgroup>'});return h}
-function F(id,key,label,v,attrs,cls){return `<div class="${cls||''}"><label for="f${id}_${key}">${label}</label><input id="f${id}_${key}" data-k="${key}" type="number" step="any" value="${esc(v)}" ${attrs||''}></div>`}
+function tagHtml(id,note){if(id==='U')return '<span class="sv">Your input</span>';if(!id||id==='A')return `<span class="sv a"${note?` title="${esc(note)}"`:''}>Assumption${note?' · '+esc(note):''} — edit to fit your case</span>`;const so=SOURCES[id];return `<span class="sv"${note?` title="${esc(note)}"`:''}>Source: <a href="#src-${id}">${esc(so.short)}</a>${note?' · '+esc(note):''}</span>`}
+function fieldTag(s,key){const p=PBY[s.preset];if(key==='bkg')return Math.abs(num(s.bkg)-S.G.bkg)<1e-9?tagHtml(GSRC.bkg,GNOTES.bkg):tagHtml('U');if(!p||p[key]==null)return key==='repl'&&num(s.repl)===0?'':tagHtml('U');if(Math.abs(num(s[key])-num(p[key]))>1e-9)return tagHtml('U');return tagHtml((PSRC[p.id]||{})[key]||'A',NOTES[p.id+'.'+key])}
+function F(id,key,label,v,attrs,cls,s){return `<div class="${cls||''}"><label for="f${id}_${key}">${label}</label><input id="f${id}_${key}" data-k="${key}" type="number" step="any" value="${esc(v)}" ${attrs||''}>${s?fieldTag(s,key):''}</div>`}
 let openId=null;
 function renderCards(){
  const list=S.scen[S.seg];
@@ -92,13 +148,13 @@ function renderCards(){
   const occL=S.seg==='passenger'?'Average occupancy (people)':'Average payload (tonnes)';
   const consL=s.pt==='bev'?'Electricity (kWh/100 km, at plug)':s.pt==='fcev'?'Hydrogen (kg/100 km)':s.pt==='phev'?'Fuel when battery empty (L/100 km)':'Fuel use (L/100 km)';
   let f=`<div class="full"><label for="f${s.id}_name">Name</label><input id="f${s.id}_name" data-k="name" type="text" value="${esc(s.name)}"></div>`;
-  f+=`<div class="full"><label for="f${s.id}_region">Region / electricity grid</label><select id="f${s.id}_region" data-k="region">${regionOpts(s.region)}</select></div>`;
-  f+=F(s.id,'occ',occL,s.occ,'min="0"')+F(s.id,'cons',consL,s.cons,'min="0"');
-  if(s.pt==='phev')f+=F(s.id,'elec','Electricity in EV mode (kWh/100 km)',s.elec)+F(s.id,'uf','Share of km on electricity (%)',s.uf,'min="0" max="100"');
+  f+=`<div class="full"><label for="f${s.id}_region">Region / electricity grid</label><select id="f${s.id}_region" data-k="region">${regionOpts(s.region)}</select>${tagHtml((REG[s.region]||{}).us?'egrid':'eccc_ef',(REG[s.region]||{}).us?'Generation-based rate; US grid loss factor added':'Consumption intensity')}</div>`;
+  f+=F(s.id,'occ',occL,s.occ,'min="0"','',s)+F(s.id,'cons',consL,s.cons,'min="0"','',s);
+  if(s.pt==='phev')f+=F(s.id,'elec','Electricity in EV mode (kWh/100 km)',s.elec,'','',s)+F(s.id,'uf','Share of km on electricity (%)',s.uf,'min="0" max="100"','',s);
   if(s.pt==='fcev')f+=`<div class="full"><label for="f${s.id}_h2">Hydrogen pathway</label><select id="f${s.id}_h2" data-k="h2"><option value="smr"${s.h2==='smr'?' selected':''}>Natural gas reforming (SMR)</option><option value="elec"${s.h2==='elec'?' selected':''}>Grid electrolysis (uses region grid)</option></select></div>`;
-  f+=F(s.id,'L','Lifetime distance (km)',s.L,'min="1"')+F(s.id,'A','Distance per year (km)',s.A,'min="1"');
-  f+=F(s.id,'veh','Vehicle manufacturing, excl. battery (t CO₂e)',s.veh,'min="0"')+F(s.id,'maint','Maintenance & end-of-life (g/km)',s.maint,'min="0"');
-  if(s.pt!=='ice')f+=F(s.id,'bat','Battery size (kWh)',s.bat,'min="0"')+F(s.id,'bkg','Battery footprint (kg CO₂e/kWh)',s.bkg,'min="0"')+F(s.id,'repl','Battery replacements',s.repl,'min="0" step="1"','full');
+  f+=F(s.id,'L','Lifetime distance (km)',s.L,'min="1"','',s)+F(s.id,'A','Distance per year (km)',s.A,'min="1"','',s);
+  f+=F(s.id,'veh','Vehicle manufacturing, excl. battery (t CO₂e)',s.veh,'min="0"','',s)+F(s.id,'maint','Maintenance & end-of-life (g/km)',s.maint,'min="0"','',s);
+  if(s.pt!=='ice')f+=F(s.id,'bat','Battery size (kWh)',s.bat,'min="0"','',s)+F(s.id,'bkg','Battery footprint (kg CO₂e/kWh)',s.bkg,'min="0"','',s)+F(s.id,'repl','Battery replacements',s.repl,'min="0" step="1"','full',s);
   if(usesFuel(s))f+=F(s.id,'bio','Low-carbon fuel blend (% energy)',s.bio,'min="0" max="100"','full');
   if(usesElec(s))f+=`<div><label for="f${s.id}_gridOv">Custom grid (g CO₂e/kWh)</label><input id="f${s.id}_gridOv" data-k="gridOv" type="number" step="any" placeholder="Use region" value="${esc(s.gridOv)}"></div>`+F(s.id,'decl','Grid decline per year (%)',s.decl,'min="0" max="30"');
   f+=`<div class="acts"><button class="btn ghost sm" data-a="dup">Duplicate</button>${i>0?'<button class="btn ghost sm" data-a="up">Make baseline</button>':''}<button class="btn ghost sm" data-a="del">Delete</button></div>`;
@@ -149,11 +205,21 @@ function breakEven(b,r,pb,pr){ // distance where r's cumulative (per FU) drops b
  pb=pb||1;pr=pr||1;const D=x=>r.cum(x)/pr-b.cum(x)/pb,L=Math.min(b.L,r.L);if(D(0)<=0)return null;
  for(let j=1;j<=400;j++){const x=L*j/400;if(D(x)<=0){let lo=L*(j-1)/400,hi=x;for(let k=0;k<30;k++){const m=(lo+hi)/2;D(m)>0?lo=m:hi=m}return hi}}return null}
 
-function renderG(){$('gf').innerHTML=Object.keys(GDEF).map(k=>`<div><label for="g_${k}">${GLAB[k]}</label><input id="g_${k}" data-g="${k}" type="number" step="any" value="${S.G[k]}"></div>`).join('')+'<div style="align-self:end"><button class="btn ghost sm" id="gReset">Restore defaults</button></div>'}
+
+function renderSources(){
+ const use={};const add=(id,txt)=>{if(!id||id==='A')return;(use[id]=use[id]||new Set()).add(txt)};
+ PRESETS.forEach(p=>Object.entries(PSRC[p.id]||{}).forEach(([k,id])=>add(id,p.label)));
+ Object.entries(GSRC).forEach(([k,id])=>add(id,GLAB[k].replace(/ \(.*\)$/,'')));
+ add('eccc_ef','Canadian provincial and territorial grids');add('egrid','US grid subregions');add('cfr','Fuel upstream calculation and diesel conversion of AFDC data');
+ $('srcList').innerHTML=Object.entries(SOURCES).map(([id,so])=>`<li id="src-${id}"><b>${esc(so.short)}</b> — ${esc(so.name)} (${esc(so.year)}). <a href="${esc(so.url)}">${esc(so.url.replace(/^https?:\/\//,'').slice(0,60))}</a><br><span class="lic">Licence: ${esc(so.lic)}. ${esc(so.att)}</span>${use[id]?`<br><span class="lic">Used for: ${esc([...use[id]].join('; '))}</span>`:''}</li>`).join('');
+ const nA=PRESETS.reduce((n,p)=>n+Object.values(PSRC[p.id]||{}).filter(v=>v==='A').length,0)+Object.values(GSRC).filter(v=>v==='A').length;
+ $('assumeCount').textContent=nA;$('verStamp').textContent='Model v'+MODEL_VERSION+' · Data '+DATA_VERSION;
+}
+function renderG(){$('gf').innerHTML=Object.keys(GDEF).map(k=>`<div><label for="g_${k}">${GLAB[k]}</label><input id="g_${k}" data-g="${k}" type="number" step="any" value="${S.G[k]}">${S.G[k]===GDEF[k]?tagHtml(GSRC[k],GNOTES[k]):tagHtml('U')}</div>`).join('')+'<div style="align-self:end"><button class="btn ghost sm" id="gReset">Restore defaults</button></div>'}
 function toast(t){$('toast').textContent=t;setTimeout(()=>{if($('toast').textContent===t)$('toast').textContent=''},2500)}
 function findS(el){const card=el.closest('.card');if(!card)return null;return S.scen[S.seg].find(x=>x.id==card.dataset.id)}
 
-$('cards').addEventListener('input',e=>{const s=findS(e.target),k=e.target.dataset.k;if(!s||!k)return;s[k]=e.target.type==='number'&&k!=='gridOv'?e.target.value:e.target.value;
+$('cards').addEventListener('input',e=>{const s=findS(e.target),k=e.target.dataset.k;if(!s||!k)return;{const t=e.target.nextElementSibling;if(t&&t.classList.contains('sv')&&e.target.type==='number'){s[k]=e.target.value;const h=fieldTag(s,k);if(h){const w=document.createElement('span');w.innerHTML=h;t.replaceWith(w.firstChild)}}}s[k]=e.target.type==='number'&&k!=='gridOv'?e.target.value:e.target.value;
  if(k==='name'){const n=e.target.closest('.card').querySelector('.nm');n.textContent=(S.scen[S.seg][0]===s?'Baseline · ':'')+s.name}
  if(k==='h2'||k==='region'){}render()});
 $('cards').addEventListener('change',e=>{const k=e.target.dataset.k;if(k==='h2'){const s=findS(e.target);openId=s.id;renderCards();render()}});
@@ -168,7 +234,7 @@ $('segBtns').onclick=e=>{const v=e.target.dataset.v;if(!v)return;S.seg=v;openId=
 $('unitBtns').onclick=e=>{const v=e.target.dataset.v;if(!v)return;S.unit=v;renderBar();render()};
 $('fu').onchange=e=>{S.fu=e.target.value;render()};
 $('resetBtn').onclick=()=>{S.scen[S.seg]=examples()[S.seg];openId=null;renderCards();render();toast('Examples restored')};
-$('gf').addEventListener('input',e=>{const k=e.target.dataset.g;if(!k)return;S.G[k]=num(e.target.value);render()});
+$('gf').addEventListener('input',e=>{const k=e.target.dataset.g;if(!k)return;S.G[k]=num(e.target.value);{const t=e.target.nextElementSibling;if(t&&t.classList.contains('sv')){const w=document.createElement('span');w.innerHTML=S.G[k]===GDEF[k]?tagHtml(GSRC[k],GNOTES[k]):tagHtml('U');t.replaceWith(w.firstChild)}}render()});
 $('gf').addEventListener('click',e=>{if(e.target.id==='gReset'){S.G=Object.assign({},GDEF);renderG();render()}});
 async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){toast('Copy was blocked — select the text and copy it manually')}}
 $('csvBtn').onclick=()=>copy($('tbl').dataset.csv,'Table copied as CSV');
@@ -177,7 +243,7 @@ $('loadJson').onclick=()=>{try{const j=JSON.parse($('json').value);if(!j.scen||!
 const rerender=()=>render();
 const themeObs=new MutationObserver(rerender);themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',rerender)}catch(e){}
-renderBar();renderG();renderCards();render();
+renderBar();renderG();renderCards();renderSources();render();
 }
 
 // ---- Guided tutorial ----

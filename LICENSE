@@ -1,0 +1,28 @@
+Copyright (c) 2026 Zahid3719. All rights reserved.
+
+Transportation LCA Simulator
+
+The source code in this repository (including index.html, app.js and
+factors.test.mjs) is the property of the copyright holder. No licence is
+granted to copy, modify, distribute, sublicense or use this code, in whole or
+in part, without prior written permission from the copyright holder.
+
+You may view the code and use the published website
+(https://zahid3719.github.io/transport-lca-simulator/) for personal,
+educational and research purposes. Viewing and forking on GitHub are permitted
+only to the extent required by GitHub's Terms of Service.
+
+To request permission for any other use, contact Zahid3719 via GitHub:
+https://github.com/Zahid3719
+
+THE SOFTWARE AND ITS RESULTS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR
+ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE OR
+ITS RESULTS.
+
+---
+Third-party material (not covered by the notice above):
+- Data in app.js and DATA-SOURCES.md keep their original licences (Open
+  Government Licence – Canada, U.S. Government public domain, CC BY 4.0), as
+  listed in DATA-SOURCES.md.
+- plotly-2.35.2.min.js is (c) Plotly, Inc., used under the MIT licence.

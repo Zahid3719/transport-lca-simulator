@@ -67,6 +67,10 @@ details.box>summary{cursor:pointer;font-weight:600;min-height:32px}
 .probe{position:absolute;width:0;height:0;overflow:hidden}
 .pr1{color:var(--ink)}.pr2{color:var(--rule)}.pr3{color:var(--mute)}
 .toast{font-size:13px;color:var(--slate);min-height:18px}
+.sv{display:block;font-size:13px;line-height:1.35;color:var(--mute);margin-top:4px}
+.sv a{color:inherit}.sv.a{color:light-dark(#8a5a00,#e3b450)}
+.srcs{padding-left:2em;font-size:14px}.srcs li{margin-bottom:10px}.srcs .lic{color:var(--mute);font-size:13px}
+.foot{border-top:1px solid var(--rule);font-size:13px;color:var(--mute)}
 .tourbtn{margin-left:auto}
 #tour[hidden]{display:none}
 .tour-hl{position:absolute;z-index:50;border:3px solid var(--red);box-shadow:0 0 0 9999px rgba(8,14,18,.62);pointer-events:none;transition:all .25s ease}
@@ -140,26 +144,30 @@ details.box>summary{cursor:pointer;font-weight:600;min-height:32px}
     </details>
     <details class="box"><summary>Emission factors (editable, apply to all scenarios)</summary>
       <div class="gf" id="gf"></div>
-      <p class="note">Gasoline/diesel tailpipe factors are ECCC values (CO₂ + CH₄ + N₂O). Upstream (well-to-tank) values are derived from the Clean Fuel Regulations 2016 baseline carbon intensity (95 g/MJ gasoline, 93 g/MJ diesel) using ~32.1 and ~35.9 MJ/L. Low-carbon fuel blends treat biogenic tailpipe CO₂ as zero and apply the chosen life-cycle reduction.</p>
+      <p class="note">Each factor shows its source. Low-carbon fuel blends treat biogenic tailpipe CO₂ as zero and apply the chosen life-cycle reduction.</p>
     </details>
     <details class="box"><summary>Save or share scenarios</summary>
       <p class="note">Your scenarios are remembered in this browser. To move them elsewhere, copy the JSON below, or paste JSON and load it.</p>
       <textarea id="json" aria-label="Scenario JSON"></textarea>
       <div class="acts" style="margin-top:8px"><button class="btn ghost sm" id="copyJson">Copy JSON</button><button class="btn ghost sm" id="loadJson">Load pasted JSON</button></div>
     </details>
-    <details class="box"><summary>Method, defaults and sources</summary>
+    <details class="box" id="sources"><summary>Method, data sources and licences</summary>
+      <p class="note"><span id="verStamp"></span>. Every default value in this tool comes from openly licensed data — Canadian Open Government Licence, U.S. Government public-domain works, or Creative Commons research — or is clearly labelled <b>Assumption</b> on its field (<span id="assumeCount"></span> values). Each field shows its source; hover for the calculation used.</p>
       <ul class="src">
-        <li><b>Functional units:</b> g CO₂e per passenger-km (passenger), per tonne-km (freight), per vehicle-km, or lifetime tonnes.</li>
-        <li><b>Electricity:</b> Canada uses ECCC grid consumption intensity by province (Emission Factors and Reference Values, Table 5.4). US uses EPA eGRID2023 subregion CO₂e output rates plus a grid-loss factor. Both get an upstream adder for fuel extraction and infrastructure. EV consumption is at the plug (charging losses included).</li>
-        <li><b>Grid decarbonization:</b> annual % decline, averaged continuously over the vehicle's service years (lifetime km ÷ annual km).</li>
-        <li><b>Vehicles:</b> light-duty defaults follow Argonne R&amp;D GREET (small SUV: 26.5 mpg gasoline, ~290,000 km life; battery ~30 g CO₂e/mile ≈ 60–65 kg CO₂e/kWh). Heavy-duty and bus manufacturing figures are indicative estimates; replace them with your own data.</li>
-        <li><b>Hydrogen:</b> SMR pathway ≈ 12 kg CO₂e/kg H₂ delivered (indicative); electrolysis uses ~55 kWh/kg on the scenario's grid.</li>
-        <li><b>Simplifications:</b> battery replacements are counted up front; no biogenic land-use change; no rebound effects. Results are screening-level, not ISO 14040/44 certified.</li>
+        <li><b>Functional units:</b> g CO₂e per passenger-km (passenger), per tonne-km (freight), per vehicle-km, or lifetime tonnes. GWP-100 (IPCC AR5), matching ECCC and EPA reporting.</li>
+        <li><b>Electricity:</b> Canada uses ECCC grid consumption intensity by province (includes imports and losses). US uses EPA eGRID2023 subregion generation rates plus EPA’s 5% grid gross loss. Both get an upstream adder (an assumption). EV consumption is at the plug.</li>
+        <li><b>Liquid fuels:</b> tailpipe factors from ECCC; upstream (well-to-tank) derived from the Clean Fuel Regulations 2016 baseline carbon intensity and its energy densities, so upstream reflects the Canadian crude and refining mix.</li>
+        <li><b>Grid decarbonization:</b> annual % decline, averaged continuously over the vehicle’s service years (lifetime km ÷ annual km).</li>
+        <li><b>Simplifications:</b> battery replacements counted up front; Class 8 manufacturing covers the tractor only (no trailer); no land-use change for biofuels; no recycling credits. Screening-level results, not an ISO 14040/44-verified LCA.</li>
       </ul>
-      <p class="note">Sources: <a href="https://www.canada.ca/en/environment-climate-change/services/climate-change/pricing-pollution-how-it-will-work/output-based-pricing-system/federal-greenhouse-gas-offset-system/emission-factors-reference-values.html">ECCC emission factors</a> · <a href="https://www.epa.gov/egrid/summary-data">EPA eGRID2023</a> · <a href="https://www.energy.gov/sites/default/files/2025-01/EERE_DAS-T_Record_GREET_LDV_Fact_Sheet_FINAL.pdf">DOE R&amp;D GREET LDV record</a> · <a href="https://www.energy.gov/node/4844141">DOE Fact of the Week #1357</a> · <a href="https://www.canada.ca/en/environment-climate-change/services/managing-pollution/energy-production/fuel-regulations/clean-fuel-regulations/about.html">Clean Fuel Regulations</a></p>
+      <h3 style="margin:16px 0 8px">Data sources and acknowledgments</h3>
+      <ol class="srcs" id="srcList"></ol>
+      <p class="note">Contains information licensed under the Open Government Licence – Canada. U.S. Government works are in the public domain. Several U.S. DOE values were produced by DOE using Argonne National Laboratory’s R&amp;D GREET model; this tool uses only those published values and does not include or redistribute GREET software. Research articles are used under their Creative Commons Attribution licences.</p>
+      <p class="note"><b>Disclaimer:</b> This is an independent tool. It is not affiliated with or endorsed by Environment and Climate Change Canada, the U.S. EPA, the U.S. Department of Energy, Argonne National Laboratory, or any cited author. Results are estimates for screening and education; verify them before using them for regulatory, financial or compliance decisions.</p>
     </details>
   </section>
 </div></main>
+<footer class="band foot"><div class="wrap">Transportation LCA Simulator · Independent screening tool, not endorsed by any agency cited · Open data acknowledged in <a href="#sources">Method, data sources and licences</a> · Code © 2026 Zahid3719, all rights reserved · Charts: Plotly (MIT)</div></footer>
 
 <div id="tour" hidden>
   <div class="tour-hl" id="tourHl"></div>
